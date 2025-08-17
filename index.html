@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Músicos Freelance</title>
+<style>
+  body { font-family: Arial, sans-serif; margin:0; padding:0; background:#f4f4f4; }
+  header { background:#2c3e50; color:white; padding:20px; text-align:center; }
+  nav a { color:white; margin:0 15px; text-decoration:none; }
+  .container { max-width:1200px; margin:20px auto; padding:0 15px; }
+  .filters { margin-bottom:20px; display:flex; flex-wrap:wrap; gap:10px; }
+  select, input[type="text"], input[type="submit"], input[type="file"] { padding:8px; border-radius:5px; border:1px solid #ccc; }
+  .musician-card { background:white; border-radius:8px; padding:15px; margin:10px 0; display:flex; align-items:center; box-shadow:0 2px 6px rgba(0,0,0,0.1); }
+  .musician-card img { width:80px; height:80px; border-radius:50%; margin-right:15px; object-fit:cover; }
+  .musician-card h3 { margin:0; }
+  .musician-card p { margin:5px 0 0 0; color:#555; }
+  button { background:#27ae60; color:white; border:none; padding:8px 12px; border-radius:5px; cursor:pointer; margin-top:5px; }
+  footer { background:#2c3e50; color:white; text-align:center; padding:15px; margin-top:20px; }
+  form { background:white; padding:15px; border-radius:8px; box-shadow:0 2px 6px rgba(0,0,0,0.1); margin-bottom:20px; display:flex; flex-wrap:wrap; gap:10px; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Músicos Freelance</h1>
+  <nav>
+    <a href="#musicos">Encontre músicos</a>
+    <a href="#contato">Contato</a>
+  </nav>
+</header>
+
+<div class="container">
+  <h2>Adicionar novo músico</h2>
+  <form id="addMusicianForm">
+    <input type="text" id="name" placeholder="Nome" required>
+    <select id="instrument" required>
+      <option value="">Escolha o instrumento</option>
+      <option value="Cavaquinho">Cavaquinho</option>
+      <option value="Pandeiro">Pandeiro</option>
+      <option value="Percussão">Percussão</option>
+      <option value="Violão">Violão</option>
+      <option value="Voz">Voz</option>
+    </select>
+    <input type="text" id="style" placeholder="Estilo musical (ex: Samba, MPB)" required>
+    <input type="file" id="photo" accept="image/*">
+    <input type="submit" value="Adicionar músico">
+  </form>
+</div>
+
+<div class="container" id="musicos">
+  <h2>Filtrar músicos</h2>
+  <div class="filters">
+    <input type="text" id="searchName" placeholder="Buscar por nome..." onkeyup="filterMusicians()">
+    <select id="filterInstrument" onchange="filterMusicians()">
+      <option value="">Todos instrumentos</option>
+      <option value="Cavaquinho">Cavaquinho</option>
+      <option value="Pandeiro">Pandeiro</option>
+      <option value="Percussão">Percussão</option>
+      <option value="Violão">Violão</option>
+      <option value="Voz">Voz</option>
+    </select>
+    <select id="filterStyle" onchange="filterMusicians()">
+      <option value="">Todos estilos</option>
+      <option value="Samba">Samba</option>
+      <option value="Pagode">Pagode</option>
+      <option value="Axé">Axé</option>
+      <option value="MPB">MPB</option>
+    </select>
+  </div>
+
+  <div id="musicianList"></div>
+</div>
+
+<footer id="contato">
+  <p>© 2025 Músicos Freelance - Todos os direitos reservados</p>
+</footer>
+
+<script>
+function createMusicianCard(musician) {
+  const newCard = document.createElement('div');
+  newCard.className = 'musician-card';
+  newCard.dataset.name = musician.name;
+  newCard.dataset.instrument = musician.instrument;
+  newCard.dataset.style = musician.style;
+
+  newCard.innerHTML = `
+    <img src="${musician.photo || 'https://via.placeholder.com/80'}" alt="${musician.instrument}">
+    <div>
+      <h3>${musician.name}</h3>
+      <p>Instrumento: ${musician.instrument}</p>
+      <p>Estilo: ${musician.style}</p>
+      <button>Contratar</button>
+    </div>
+  `;
+
+  document.getElementById('musicianList').appendChild(newCard);
+}
+
+// Filtrar músicos
+function filterMusicians() {
+  const nameInput = document.getElementById('searchName').value.toLowerCase();
+  const instrumentFilter = document.getElementById('filterInstrument').value;
+  const styleFilter = document.getElementById('filterStyle').value;
+
+  const musicians = document.querySelectorAll('.musician-card');
+  musicians.forEach(card => {
+    const name = card.dataset.name.toLowerCase();
+    const instrument = card.dataset.instrument;
+    const style = card.dataset.style;
+
+    const matchesName = name.includes(nameInput);
+    const matchesInstrument = instrumentFilter === "" || instrument.includes(instrumentFilter);
+    const matchesStyle = styleFilter === "" || style.includes(styleFilter);
+
+    card.style.display = (matchesName && matchesInstrument && matchesStyle) ? 'flex' : 'none';
+  });
+}
+
+// Salvar e carregar músicos do LocalStorage
+function loadMusicians() {
+  const stored = JSON.parse(localStorage.getItem('musicians')) || [];
+  stored.forEach(musician => createMusicianCard(musician));
+}
+
+function saveMusician(musician) {
+  const stored = JSON.parse(localStorage.getItem('musicians')) || [];
+  stored.push(musician);
+  localStorage.setItem('musicians', JSON.stringify(stored));
+}
+
+// Formulário de adicionar músico
+document.getElementById('addMusicianForm').addEventListener('submit', function(e) {
+  e.preventDefault();
+
+  const name = document.getElementById('name').value;
+  const instrument = document.getElementById('instrument').value;
+  const style = document.getElementById('style').value;
+  const photoFile = document.getElementById('photo').files[0];
+
+  if (photoFile) {
+    const reader = new FileReader();
+    reader.onload = function() {
+      const musician = { name, instrument, style, photo: reader.result };
+      createMusicianCard(musician);
+      saveMusician(musician);
+      filterMusicians();
+    };
+    reader.readAsDataURL(photoFile);
+  } else {
+    const musician = { name, instrument, style, photo: '' };
+    createMusicianCard(musician);
+    saveMusician(musician);
+    filterMusicians();
+  }
+
+  this.reset();
+});
+
+// Carregar músicos salvos ao iniciar
+loadMusicians();
+</script>
+
+</body>
+</html>
